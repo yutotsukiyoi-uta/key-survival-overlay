@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>キー・サバイバル オーバーレイ</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="stage">
+  <!-- 上のかたまり（TikTokの上の表示のすぐ下に置く） -->
+  <div id="col">
+    <!-- ギフト・いいね・🌙コメントの一覧（画像で） -->
+    <div id="bar" class="giftbar"></div>
+
+    <!-- 2段目：得点ギフト（月宵ユト+1・視聴者+1）、キー・速度、スコア -->
+    <div id="panels">
+      <div id="bar2" class="giftbar"></div>
+      <div id="keyPanel" class="panel">
+        <div class="stat">
+          <div class="slbl">KEY</div>
+          <div id="keyValue" class="sval">±0</div>
+        </div>
+        <div class="sep"></div>
+        <div class="stat">
+          <div class="slbl">SPEED</div>
+          <div id="speedValue" class="sval">100<small>%</small></div>
+        </div>
+      </div>
+      <div id="scorePanel" class="panel">
+        <div class="shead"><span id="roundLabel">R-</span><span id="phaseLabel" class="phase"></span><span class="first">勝ちが多い方の勝ち</span></div>
+        <div class="scorerow">
+          <div class="side s-streamer"><div class="who nmS">月宵ユト</div><div id="scoreS" class="num">0</div></div>
+          <div class="vs">-</div>
+          <div class="side s-viewers"><div class="who">視聴者</div><div id="scoreV" class="num">0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 投票中だけ出る -->
+    <div id="poll" class="panel hidden">
+      <div class="pollhead">🗳 成功 <b id="pollNeed">70</b>% 以上で<span class="nmS">月宵ユト</span>の勝ち</div>
+      <div class="pollbar"><div id="pollS" class="poll-s"></div><div id="pollLine" class="poll-line"></div></div>
+      <div class="polllbl"><span>成功 <b id="pollSN">0</b></span><span>失敗 <b id="pollFN">0</b></span></div>
+    </div>
+
+    <!-- ギフトの流れ -->
+    <div id="feed"></div>
+  </div>
+
+  <!-- 下の方の告知（罰ゲーム） -->
+  <div id="notice" class="hidden"></div>
+
+  <!-- チャレンジ（2つのリール。画面の真ん中に大きく） -->
+  <div id="reel" class="hidden"></div>
+
+  <!-- 大きな演出 -->
+  <div id="banner" class="hidden"></div>
+  <div id="final" class="hidden"></div>
+
+  <!-- アプリにつながっていないときだけ出る -->
+  <div id="offline" class="hidden">⚠ キー・サバイバルのアプリにつながっていません（起動.bat を起動してください）</div>
+</div>
+<script src="overlay.js"></script>
+</body>
+</html>
