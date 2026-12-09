@@ -1,0 +1,228 @@
+/* 縦配信(1080×1920)向け。1vmin = 10.8px
+   スマホで見ると左右が少し切れるので、中身は真ん中の80%に収める */
+:root {
+  --s: 1;
+  --u: calc(1vmin * var(--s));
+  --top: 15.5vh;            /* 上のかたまりの位置（TikTokの上の表示の下） */
+  --streamer: #36b3ff;
+  --viewers: #ff4d6a;
+  --neutral: #ffd23f;
+  --gold: #ffd23f;
+  --panel: rgba(14, 15, 22, 0.82);
+}
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+body {
+  width: 100vw; height: 100vh;
+  font-family: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-weight: 800; color: #fff;
+  text-shadow: 0 0.2vmin 0.5vmin rgba(0, 0, 0, .6);
+}
+#stage { position: relative; width: 100%; height: 100%; }
+.hidden { display: none !important; }
+#offline { position: absolute; left: 50%; bottom: calc(var(--u) * 3); transform: translateX(-50%); z-index: 9;
+  background: rgba(120, 10, 20, .9); color: #fff; font-size: calc(var(--u) * 2); padding: calc(var(--u) * .8) calc(var(--u) * 2);
+  border-radius: calc(var(--u) * 1); white-space: nowrap; }
+/* つながっていない間は、空っぽの表示を出さない */
+body.offline #col, body.offline #notice { visibility: hidden; }
+
+#col {
+  position: absolute; top: var(--top); left: 50%; transform: translateX(-50%);
+  width: calc(var(--u) * var(--w, 76));
+  display: flex; flex-direction: column; gap: calc(var(--u) * 1.2);
+}
+.panel {
+  background: var(--panel);
+  border: calc(var(--u) * .3) solid rgba(255, 255, 255, .16);
+  border-radius: calc(var(--u) * 1.6);
+}
+
+/* ---- ギフト一覧 ---- */
+.giftbar {
+  display: flex; background: var(--panel);
+  border: calc(var(--u) * .35) solid rgba(255, 255, 255, .85);
+  border-radius: calc(var(--u) * 1);
+  overflow: hidden;
+}
+/* 2段目の得点ギフト：1マスの幅は1段目とだいたい同じ */
+#bar2 { flex: none; width: calc(var(--u) * var(--w, 76) / 7 * var(--n2, 2)); }
+#bar2:empty { display: none; }
+#bar2 .cell { justify-content: center; }
+#bar2 .cell .cl { font-size: calc(var(--u) * 1.55 * var(--k, 1)); } /* 「月宵ユト+1」が入る幅に */
+.cell {
+  flex: 1 1 0; min-width: 0; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: calc(var(--u) * .8) calc(var(--u) * .2) calc(var(--u) * 1.1);
+  border-left: calc(var(--u) * .2) solid rgba(255, 255, 255, .35);
+}
+.cell:first-child { border-left: 0; }
+/* --k：マスが多いときに自動で小さくする倍率（overlay.js で設定。7マスまでは 1） */
+.cell .ic { height: calc(var(--u) * 6.4 * var(--k, 1)); width: calc(var(--u) * 6.4 * var(--k, 1)); object-fit: contain; filter: drop-shadow(0 0 calc(var(--u) * .3) rgba(0,0,0,.5)); }
+.cell .emo { height: calc(var(--u) * 6.4 * var(--k, 1)); display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 4.6 * var(--k, 1)); line-height: 1; position: relative; }
+.cell .emo .n { position: absolute; right: calc(var(--u) * -1.2 * var(--k, 1)); bottom: calc(var(--u) * -.2); font-size: calc(var(--u) * 1.6 * var(--k, 1)); color: #fff;
+  background: rgba(0,0,0,.65); border-radius: calc(var(--u) * .6); padding: 0 calc(var(--u) * .4 * var(--k, 1)); }
+.cell .cl { margin-top: calc(var(--u) * .5); font-size: calc(var(--u) * 1.85 * var(--k, 1)); line-height: 1.15; text-align: center; white-space: nowrap; }
+.cell .cl.o { color: #ff9aab; } .cell .cl.r { color: #9ad6ff; } .cell .cl.n { color: #ffe58a; }
+.cell .prog { position: absolute; left: calc(var(--u) * .6); right: calc(var(--u) * .6); bottom: calc(var(--u) * .4); height: calc(var(--u) * .55);
+  border-radius: calc(var(--u) * .3); background: rgba(255,255,255,.18); overflow: hidden; }
+.cell .prog i { display: block; height: 100%; width: 0; background: #ff6fa0; transition: width .4s; }
+.cell.moon .prog i { background: var(--gold); }
+.cell.hit { animation: hit .8s; }
+@keyframes hit { 30% { background: rgba(255,255,255,.35); transform: scale(1.06); } }
+
+/* ---- 下の方の告知（顔の下・コメント欄の上） ---- */
+#notice {
+  position: absolute; left: 50%; top: var(--notice-top, 59vh); transform: translateX(-50%);
+  width: calc(var(--u) * var(--w, 76)); box-sizing: border-box; text-align: center; white-space: pre-line;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.6);
+  background: linear-gradient(90deg, rgba(40, 0, 30, .88), rgba(80, 0, 40, .92), rgba(40, 0, 30, .88));
+  border: calc(var(--u) * .3) solid rgba(255, 77, 106, .85); border-radius: calc(var(--u) * 1.4);
+  box-shadow: 0 0 calc(var(--u) * 2.4) rgba(255, 40, 80, .45);
+  font-size: calc(var(--u) * 2.3); line-height: 1.45; letter-spacing: .02em;
+  animation: noticeglow 2.4s ease-in-out infinite alternate;
+}
+#notice .l1 { color: #ffd0da; font-size: .9em; }
+#notice .l2 { color: #fff; }
+#notice .hl { color: var(--gold); }
+@keyframes noticeglow { to { box-shadow: 0 0 calc(var(--u) * 4) rgba(255, 40, 80, .8); } }
+
+/* ---- キー・速度 / スコア ---- */
+/* 2段目は「得点ギフト・キー/速度・スコア」の3つが並ぶので、少し詰める */
+#panels { display: flex; gap: calc(var(--u) * 1); align-items: stretch; }
+#keyPanel { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-around; padding: calc(var(--u) * .6) calc(var(--u) * .6); }
+.stat { text-align: center; }
+.slbl { font-size: calc(var(--u) * 1.4); opacity: .75; letter-spacing: .06em; }
+.sval { font-size: calc(var(--u) * 4.4); line-height: 1.05; font-variant-numeric: tabular-nums; transition: color .3s; white-space: nowrap; }
+.sval small { font-size: .45em; }
+.sval.plus { color: var(--viewers); }
+.sval.minus { color: var(--streamer); }
+.sep { width: calc(var(--u) * .2); align-self: stretch; background: rgba(255,255,255,.2); margin: calc(var(--u) * .6) 0; }
+.pop { animation: pop .7s cubic-bezier(.2, 1.6, .4, 1); }
+.shake { animation: shake .5s; }
+@keyframes pop { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(calc(var(--u) * -.8)); } 40%,80% { transform: translateX(calc(var(--u) * .8)); } }
+
+#scorePanel { flex: 1; min-width: 0; padding: calc(var(--u) * .6) calc(var(--u) * .9); }
+.shead { display: flex; align-items: center; gap: calc(var(--u) * .5); font-size: calc(var(--u) * 1.4); white-space: nowrap; }
+.shead .first { margin-left: auto; opacity: .8; }
+.phase { font-size: calc(var(--u) * 1.25); padding: calc(var(--u) * .1) calc(var(--u) * .5); border-radius: calc(var(--u) * .8); background: rgba(255,255,255,.15); }
+.phase.singing { background: #12a150; } .phase.voting { background: #d98a00; }
+.phase.result { background: #2563eb; } .phase.finished { background: #c026d3; }
+.scorerow { display: flex; align-items: center; justify-content: space-between; margin-top: calc(var(--u) * .5); }
+.side { text-align: center; flex: 1; }
+.who { font-size: calc(var(--u) * 1.4); }
+.s-streamer .who, .s-streamer .num { color: var(--streamer); }
+.s-viewers .who, .s-viewers .num { color: var(--viewers); }
+.num { font-size: calc(var(--u) * 4.4); line-height: 1.05; }
+.vs { font-size: calc(var(--u) * 2.6); opacity: .6; }
+
+/* ---- 投票 ---- */
+#poll { padding: calc(var(--u) * .8) calc(var(--u) * 1.4); }
+.pollhead { font-size: calc(var(--u) * 1.8); text-align: center; color: #ffe08a; }
+.pollbar { position: relative; height: calc(var(--u) * 1.8); background: rgba(255,77,106,.85); border-radius: calc(var(--u) * .9); overflow: hidden; margin-top: calc(var(--u) * .5); }
+.poll-s { height: 100%; width: 0; background: var(--streamer); transition: width .5s; }
+.poll-line { position: absolute; top: 0; bottom: 0; width: calc(var(--u) * .35); background: var(--gold); left: 70%; }
+.polllbl { display: flex; justify-content: space-between; font-size: calc(var(--u) * 1.6); margin-top: calc(var(--u) * .3); }
+
+/* ---- ギフトの流れ ---- */
+#feed { display: flex; flex-direction: column; gap: calc(var(--u) * .7); align-items: flex-end; }
+.toast { display: flex; align-items: center; gap: calc(var(--u) * .7); background: var(--panel); border-radius: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * .5) calc(var(--u) * 1.2) calc(var(--u) * .5) calc(var(--u) * .6); font-size: calc(var(--u) * 2);
+  border-left: calc(var(--u) * .8) solid #888; animation: slidein .45s cubic-bezier(.2, 1.3, .4, 1); white-space: nowrap; max-width: 100%; }
+.toast img { height: calc(var(--u) * 3.6); width: calc(var(--u) * 3.6); object-fit: contain; }
+.toast.obstruct { border-left-color: var(--viewers); }
+.toast.rescue { border-left-color: var(--streamer); }
+.toast.neutral { border-left-color: var(--neutral); }
+.toast .nm { color: var(--gold); max-width: calc(var(--u) * 20); overflow: hidden; text-overflow: ellipsis; }
+.toast .eff { font-size: calc(var(--u) * 2.2); }
+.toast.obstruct .eff { color: #ff9aab; } .toast.rescue .eff { color: #9ad6ff; } .toast.neutral .eff { color: #ffe58a; }
+.toast .sm { font-size: calc(var(--u) * 1.5); opacity: .75; }
+.toast.first { border: calc(var(--u) * .3) solid var(--gold); box-shadow: 0 0 calc(var(--u) * 2.5) rgba(255, 210, 63, .7); }
+.toast.milestone { border: calc(var(--u) * .3) solid #ff6fa0; }
+.toast.out { animation: fadeout .5s forwards; }
+@keyframes slidein { from { transform: translateX(60%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fadeout { to { transform: translateX(40%); opacity: 0; } }
+
+/* ---- 大きな演出（上のかたまりのすぐ下に出す） ---- */
+#banner {
+  position: absolute; left: 50%; top: calc(var(--top) + var(--u) * 31); transform: translateX(-50%);
+  width: calc(var(--u) * 74); text-align: center;
+  background: rgba(10, 12, 20, .9); border-radius: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.8) calc(var(--u) * 2);
+  border: calc(var(--u) * .45) solid rgba(255,255,255,.25);
+  animation: bannerin .5s cubic-bezier(.2, 1.4, .4, 1);
+}
+#banner img { height: calc(var(--u) * 9); width: calc(var(--u) * 9); object-fit: contain; display: block; margin: 0 auto calc(var(--u) * .4); }
+#banner.win, #banner.pstreamer { border-color: var(--streamer); box-shadow: 0 0 calc(var(--u) * 4) rgba(54, 179, 255, .6); }
+#banner.lose, #banner.pviewers { border-color: var(--viewers); box-shadow: 0 0 calc(var(--u) * 4) rgba(255, 77, 106, .6); }
+#banner.first, #banner.dice { border-color: var(--gold); box-shadow: 0 0 calc(var(--u) * 4) rgba(255, 210, 63, .7); }
+#banner.milestone { border-color: #ff6fa0; box-shadow: 0 0 calc(var(--u) * 4) rgba(255, 111, 160, .7); }
+#banner .b1 { font-size: calc(var(--u) * 5.6); line-height: 1.15; }
+#banner .b2 { font-size: calc(var(--u) * 2.8); margin-top: calc(var(--u) * .6); }
+#banner .b3 { font-size: calc(var(--u) * 2); margin-top: calc(var(--u) * .6); opacity: .9; }
+#banner.win .b1, #banner.pstreamer .b1 { color: var(--streamer); }
+#banner.lose .b1, #banner.pviewers .b1 { color: var(--viewers); }
+#banner.first .b1, #banner.dice .b1 { color: var(--gold); }
+#banner.milestone .b1 { color: #ffd0e0; }
+/* ---- チャレンジ（2つのリール。画面の真ん中に大きく）。--c が1マスの大きさ ---- */
+#reel {
+  --c: calc(var(--u) * 30);
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.6) 0%, rgba(0,0,0,.3) 45%, transparent 72%);
+  animation: fadein .3s;
+}
+#reel.out { animation: reelout .45s forwards; }
+@keyframes reelout { to { opacity: 0; transform: scale(.92); } }
+#reel .dhead { display: flex; align-items: center; gap: calc(var(--u) * 1.2); font-size: calc(var(--u) * 3.4);
+  background: rgba(10, 12, 20, .85); border: calc(var(--u) * .35) solid var(--gold); border-radius: 99px;
+  padding: calc(var(--u) * .6) calc(var(--u) * 2.4) calc(var(--u) * .6) calc(var(--u) * 1); white-space: nowrap; }
+#reel .dhead b { color: var(--gold); }
+#reel .dimg { height: calc(var(--u) * 6.5); width: calc(var(--u) * 6.5); object-fit: contain; }
+#reel .machine { display: flex; gap: calc(var(--u) * 3); margin: calc(var(--u) * 5) 0 calc(var(--u) * 4);
+  background: #2c2c2a; border: calc(var(--u) * .6) solid #888780; border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 2.6);
+  box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0,0,0,.5); animation: pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+#reel .win { width: var(--c); height: var(--c); overflow: hidden; border-radius: calc(var(--u) * 2); border: calc(var(--u) * .6) solid #F1EFE8; background: #444441; }
+#reel .strip { will-change: transform; }
+#reel .sym { width: var(--c); height: var(--c); display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--c) * .62); font-weight: 900; color: #fff; line-height: 1; text-shadow: 0 calc(var(--u) * .4) calc(var(--u) * .8) rgba(0,0,0,.35); }
+#reel .sym.r { background: #E24B4A; }
+#reel .sym.b { background: #378ADD; }
+#reel .sym.g { background: #639922; }
+/* 色がそろったら枠が光る */
+#reel.matched .win { animation: winflash .5s 3 alternate; }
+#reel.m-r .win { border-color: #F09595; }
+#reel.m-b .win { border-color: #85B7EB; }
+#reel.m-g .win { border-color: #C0DD97; }
+@keyframes winflash { to { box-shadow: 0 0 calc(var(--u) * 4) #fff; } }
+#reel .dres { min-height: calc(var(--u) * 9); font-size: calc(var(--u) * 7.5); line-height: 1.15; text-align: center; color: #fff;
+  text-shadow: 0 0 calc(var(--u) * 1.5) rgba(0,0,0,.9), 0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0,0,0,.8); white-space: nowrap; }
+#reel .dres .up { color: #ff8a9e; }
+#reel .dres .down { color: #7cc2ff; }
+#reel .dres .miss { color: #e5e4dd; font-size: .75em; }
+#reel .dres.pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+/* チャレンジが出ている間は、下の告知を一時的に消す（結果の文字と重なるため） */
+#notice { transition: opacity .3s; }
+body.reeling #notice { opacity: 0; }
+#banner.out { animation: bannerout .4s forwards; }
+@keyframes bannerin { from { transform: translateX(-50%) scale(.3); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes bannerout { to { transform: translateX(-50%) scale(.85); opacity: 0; } }
+
+#final {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.7), rgba(0,0,0,.3) 70%, transparent);
+  animation: fadein .8s; text-align: center;
+}
+#final .f0 { font-size: calc(var(--u) * 3.6); color: var(--gold); letter-spacing: .1em; }
+#final .f0b { font-size: calc(var(--u) * 6); margin-top: calc(var(--u) * 1.2); }
+#final .f1 { font-size: calc(var(--u) * 9); color: var(--gold); line-height: 1.15; animation: glow 1.4s ease-in-out infinite alternate; padding: 0 calc(var(--u) * 10); margin-top: calc(var(--u) * 1.6); }
+#final .f2 { font-size: calc(var(--u) * 3.6); margin-top: calc(var(--u) * 2.4); }
+#final .f2 b { font-size: 1.5em; }
+#final .f2 .fs { margin: 0 calc(var(--u) * 1); }
+#final .f3 { font-size: calc(var(--u) * 2.6); margin-top: calc(var(--u) * 1.4); opacity: .9; }
+#final.streamer .f0b { color: var(--streamer); }
+#final.viewers .f0b { color: var(--viewers); }
+#final.draw .f1 { color: #fff; }
+@keyframes glow { from { text-shadow: 0 0 calc(var(--u) * 1) rgba(255,210,63,.6); transform: scale(1); } to { text-shadow: 0 0 calc(var(--u) * 4) rgba(255,210,63,1); transform: scale(1.04); } }
+@keyframes fadein { from { opacity: 0; } }
+
+.confetti { position: absolute; top: -5vh; width: calc(var(--u) * 1.2); height: calc(var(--u) * 2); animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
