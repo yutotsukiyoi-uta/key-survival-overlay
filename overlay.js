@@ -25,6 +25,14 @@ if (params.get('noticeTop')) root.setProperty('--notice-top', params.get('notice
 const hide = (params.get('hide') || '').split(',').map((s) => s.trim()).filter(Boolean);
 for (const h of hide) { const el = $(h); if (el) el.style.display = 'none'; }
 
+// 管理画面で決めた位置（上のかたまり・下の告知）を使う。URL に ?top= などがあればそちらを優先
+function applyLayout() {
+  const L = cfg?.layout;
+  if (!L) return;
+  if (!params.get('top') && Number.isFinite(L.top)) root.setProperty('--top', L.top + 'vh');
+  if (!params.get('noticeTop') && Number.isFinite(L.noticeTop)) root.setProperty('--notice-top', L.noticeTop + 'vh');
+}
+
 // つなぐアプリの場所。アプリ自身から開いたとき（localhost）はそのまま、Web から開いたときは 127.0.0.1:3939
 const servedByApp = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && location.protocol === 'http:';
 const APP = (params.get('app') || (servedByApp ? '' : 'http://127.0.0.1:3939')).replace(/\/$/, '');
@@ -70,7 +78,7 @@ function connect() {
       if (bootId && msg.bootId !== bootId) location.reload();
       bootId = msg.bootId;
     }
-    if (msg.type === 'config') { cfg = msg.config; renderBar(); render(); }
+    if (msg.type === 'config') { cfg = msg.config; applyLayout(); renderBar(); render(); }
     if (msg.type === 'state') { st = msg.state; render(); }
     if (msg.type === 'event') onEvent(msg.event);
   };
