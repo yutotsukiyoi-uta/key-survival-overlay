@@ -105,7 +105,7 @@ function renderBar() {
   if (!cfg) return;
   const cells = [];
   if (cfg.likes?.enabled) {
-    cells.push(`<div class="cell like" id="cellLikes"><div class="emo">❤<span class="n">${cfg.likes.perStep}</span></div>
+    cells.push(`<div class="cell like" id="cellLikes"><div class="emo">❤<span class="n" id="needLikes">${cfg.likes.perStep}</span></div>
       <div class="cl ${teamOf(cfg.likes.value)}">キー${cfg.likes.value > 0 ? '↑' : '↓'}</div><div class="prog"><i id="progLikes"></i></div></div>`);
   }
   if (cfg.comments?.enabled && cfg.comments.emoji) {
@@ -171,7 +171,10 @@ function render() {
 
   // いいね・コメントの進み具合
   const pl = $('progLikes');
-  if (pl) pl.style.width = (st.counters.likes.progress / st.counters.likes.perStep) * 100 + '%';
+  if (pl) {
+    pl.style.width = Math.min(100, (st.counters.likes.progress / st.counters.likes.perStep) * 100) + '%';
+    $('needLikes').textContent = st.counters.likes.perStep; // 次のキーまでに必要な数（キーが高いと増える）
+  }
   const pc = $('progCmts');
   if (pc) pc.style.width = (st.counters.comments.progress / st.counters.comments.perStep) * 100 + '%';
 
@@ -354,7 +357,7 @@ function points(ev) {
 
 function milestone(ev) {
   const mark = ev.kind === 'likes' ? '❤' : esc((ev.emoji || '').split(/[,、]/)[0]);
-  const what = `${mark} ${ev.perStep * ev.steps}${ev.kind === 'likes' ? 'いいね' : 'コメント'}`;
+  const what = `${mark} ${ev.amount ?? ev.perStep * ev.steps}${ev.kind === 'likes' ? 'いいね' : 'コメント'}`;
   const eff = ev.moved ? `キー${fmtKey(ev.moved)}！` : `${ev.value > 0 ? '上限' : '下限'}なのでそのまま`;
   bump($(ev.kind === 'likes' ? 'cellLikes' : 'cellCmts'), 'hit');
   addToast('toast milestone', `<span>${what}達成！</span><span class="eff">${eff}</span>`, 5000);
