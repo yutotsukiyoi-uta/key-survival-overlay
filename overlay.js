@@ -5,7 +5,7 @@
 //     ?noticeTop=59      下の告知の位置（画面の高さの%）
 //     ?scale=0.9         全体の大きさ
 //     ?hide=feed,banner  隠す部品（bar / bar2 / panels / poll / feed / notice / reel / banner / final）
-//     ?demo=reel         見た目の確認用にチャレンジを1回回す（&n=3 で3回、&a=0&b=0 で止まるマスを指定）
+//     ?demo=reel         見た目の確認用にチャレンジを1回回す（&n=3 で3回、&kind=tempo&b=4 で結果を指定）
 //     ?app=http://127.0.0.1:3939   つなぐアプリの場所（Web に置いたときの初期値はこれ）
 //
 // この画面は Web（https://〜）に置いても使える。そのときは、同じPCで動いている
@@ -223,6 +223,7 @@ function onEvent(ev) {
     case 'gift': if (ev.mapped) gift(ev); break;
     case 'milestone': milestone(ev); break;
     case 'points': points(ev); break;
+    case 'reelResult': reelLimit(ev); break;
     case 'roundStart': showBanner({ b1: `ROUND ${ev.round}`, b2: ev.song ? `♪ ${esc(ev.song)}` : 'スタート！', ms: 2200 }); break;
     case 'singingEnd': showBanner({ b1: '歌い終わり！', b2: '投票してね 🗳', b3: `成功票${cfg?.successThreshold ?? 70}%以上で${esc(sName())}の勝ち`, ms: 3500 }); break;
     case 'result': resultBanner(ev); break;
@@ -276,17 +277,22 @@ function addToast(cls, html, ms) {
   setTimeout(() => { div.classList.add('out'); setTimeout(() => div.remove(), 500); }, ms);
 }
 
-// ---- チャレンジ（2つのリール） ----
-// 左右で同じ色がそろったらキーが動く。キーはアプリ側がリールの止まる瞬間に動かす
+// ---- チャレンジ（2段階のルーレット） ----
+// 左の枠で「キー」か「テンポ」が決まり、そのあと右の枠で数字が決まる。
+// 結果はアプリが決めていて、右が止まる瞬間にアプリがキー・速度を動かす
 const REEL_DEFAULT = {
-  left: [['+', 'r'], ['+', 'r'], ['−', 'b'], ['−', 'b'], ['', 'g']],
-  right: [['1', 'r'], ['1', 'r'], ['1', 'b'], ['1', 'b'], ['', 'g']],
-  value: { r: 1, b: -1, g: 0 },
-  stopMs: 2400,
-  showMs: 4600,
+  kinds: ['key', 'tempo'],
+  key: [-2, -1, 0, 1, 2],
+  tempo: [-10, -5, 0, 5, 10],
+  kindMs: 1600,
+  secondAt: 2000,
+  stopMs: 4200,
+  showMs: 6400,
 };
-const REEL_LOOPS = 7; // 止まるまでに何周するか
-const reelText = (match) => (match === 'r' ? 'キー+1' : match === 'b' ? 'キー-1' : match === 'g' ? 'そのまま' : 'はずれ');
+const reelCfg = () => (cfg?.reel?.kinds ? cfg.reel : REEL_DEFAULT);
+const KIND_NAME = { key: 'キー', tempo: 'テンポ' };
+const reelNum = (kind, v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)}${kind === 'tempo' ? '%' : ''}`;
+const reelColor = (v) => (v > 0 ? 'r' : v < 0 ? 'b' : 'g');
 
 // アプリが決めた順番・時刻どおりに1回ずつ回す
 function reelBanner(ev) {
@@ -294,53 +300,74 @@ function reelBanner(ev) {
   (ev.spins || []).forEach((spin, i) => setTimeout(() => playReel(ev, spin, i, ev.spins.length), spin.startIn));
 }
 
+// cells（[文字, 色]の並び）を win の中で縦に流し、index 番目で止める
+function runStrip(win, cells, index, loops, ms) {
+  let h = '';
+  for (let k = 0; k < loops + 2; k++) for (const [t, c] of cells) h += `<div class="sym ${c} len${t.length}">${esc(t)}</div>`;
+  win.innerHTML = `<div class="strip">${h}</div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const s = win.firstElementChild;
+    if (!s?.firstElementChild) return;
+    // 出てくるときの拡大アニメーションに影響されない、本来の1マスの高さ（小数まで正確に）
+    const size = parseFloat(getComputedStyle(s.firstElementChild).height);
+    s.style.transition = `transform ${ms / 1000}s cubic-bezier(.15, .7, .2, 1)`;
+    s.style.transform = `translateY(${-(loops * cells.length + index) * size}px)`;
+  }));
+}
+
 let reelHideTimer = null;
 function playReel(ev, spin, i, n) {
-  const R = cfg?.reel || REEL_DEFAULT;
+  const R = reelCfg();
   const el = $('reel');
   clearTimeout(reelHideTimer);
   document.body.classList.add('reeling');
   const img = ev.image ? `<img class="dimg" src="${giftImg(ev.image)}" alt="">` : '';
-  const stripHtml = (list) => {
-    let h = '';
-    for (let k = 0; k < REEL_LOOPS + 2; k++) for (const [t, c] of list) h += `<div class="sym ${c}">${esc(t)}</div>`;
-    return h;
-  };
   el.className = '';
   el.innerHTML = `
     <div class="dhead">${img}<span>${esc(ev.label || 'ローザ')} <b>${esc(ev.nickname)}</b> さんのチャレンジ${n > 1 ? `（${i + 1}/${n}）` : ''}</span></div>
     <div class="machine">
-      <div class="win"><div class="strip" id="reelL">${stripHtml(R.left)}</div></div>
-      <div class="win"><div class="strip" id="reelR">${stripHtml(R.right)}</div></div>
+      <div class="win" id="reelL"></div>
+      <div class="win" id="reelR"><div class="sym wait">？</div></div>
     </div>
-    <div class="dres">&nbsp;</div>`;
-  // 何周も回して、決まったマスで止める（左が先、右が少し遅れて止まる）
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    [['reelL', spin.a, R.left.length, 0.68], ['reelR', spin.b, R.right.length, 0.96]].forEach(([id, f, len, part]) => {
-      const s = $(id);
-      // 出てくるときの拡大アニメーションに影響されない、本来の1マスの高さ（小数まで正確に）
-      const h = parseFloat(getComputedStyle(s.firstElementChild).height);
-      s.style.transition = `transform ${(R.stopMs * part) / 1000}s cubic-bezier(.15, .7, .2, 1)`;
-      s.style.transform = `translateY(${-(REEL_LOOPS * len + f) * h}px)`;
-    });
-  }));
-  // 結果（アプリ側も同じ瞬間にキーを動かす）
-  setTimeout(() => {
+    <div class="dres"><span class="miss">キー？ テンポ？</span></div>`;
+  const setRes = (html, pop) => {
     const res = el.querySelector('.dres');
-    let t;
-    if (spin.match === 'r') t = '<span class="up">そろった！ キー+1</span>';
-    else if (spin.match === 'b') t = '<span class="down">そろった！ キー-1</span>';
-    else if (spin.match === 'g') t = '<span class="miss">そろったけど空白… そのまま</span>';
-    else t = '<span class="miss">はずれ… そのまま</span>';
-    res.innerHTML = t;
-    res.classList.add('pop');
-    if (spin.match) el.classList.add('matched', 'm-' + spin.match);
+    res.innerHTML = html;
+    res.classList.remove('pop');
+    void res.offsetWidth;
+    if (pop) res.classList.add('pop');
+  };
+  // 1つ目：キーかテンポか
+  runStrip($('reelL'), R.kinds.map((k) => [KIND_NAME[k], 'k-' + k]), R.kinds.indexOf(spin.kind), 10, R.kindMs - 60);
+  setTimeout(() => {
+    $('reelL').classList.add('hit');
+    setRes(`<span class="kind">${KIND_NAME[spin.kind]}！</span>`, true);
+  }, R.kindMs);
+  // 2つ目：決まった方の数字
+  setTimeout(() => {
+    runStrip($('reelR'), R[spin.kind].map((v) => [reelNum(spin.kind, v), reelColor(v)]), spin.b, 6, R.stopMs - R.secondAt - 60);
+  }, R.secondAt);
+  // 結果（アプリ側も同じ瞬間にキー・速度を動かす）
+  setTimeout(() => {
+    $('reelR').classList.add('hit');
+    const v = spin.value;
+    if (v) setRes(`<span class="${v > 0 ? 'up' : 'down'}">${KIND_NAME[spin.kind]} ${reelNum(spin.kind, v)}！</span>`, true);
+    else setRes(`<span class="miss">${KIND_NAME[spin.kind]}はそのまま</span>`, true);
   }, R.stopMs);
   // 次のチャレンジが続かなければ消す
   reelHideTimer = setTimeout(() => {
     el.classList.add('out');
     reelHideTimer = setTimeout(() => { el.classList.add('hidden'); document.body.classList.remove('reeling'); }, 450);
   }, R.showMs - 450);
+}
+
+// 上限・下限にぶつかって、出た数字どおりに動けなかったときだけ、ひと言そえる
+function reelLimit(ev) {
+  if (ev.moved === ev.value || hide.includes('reel')) return;
+  setTimeout(() => {
+    const res = $('reel').querySelector('.dres');
+    if (res) res.insertAdjacentHTML('beforeend', `<div class="limit">${ev.value > 0 ? '上限' : '下限'}なので${ev.moved ? reelNum(ev.kind, ev.moved) + 'だけ' : 'そのまま'}</div>`);
+  }, 250);
 }
 
 function points(ev) {
@@ -450,16 +477,15 @@ function confetti(n, colors) {
 connect();
 
 // 見た目の確認用：?demo=reel を付けると、この画面の中だけでチャレンジを回す（ゲームには影響しない）
-//   ?demo=reel&n=3 で3回続けて  ／  ?demo=reel&a=0&b=0 で止まるマスを指定（0〜4。0,1=赤 2,3=青 4=緑）
+//   ?demo=reel&n=3 で3回続けて  ／  ?demo=reel&kind=tempo&b=4 で結果を指定（kind は key か tempo、b は 0〜4 で小さい順）
 if (params.get('demo') === 'reel') {
   setTimeout(() => {
-    const R = cfg?.reel || REEL_DEFAULT;
+    const R = reelCfg();
     const n = Math.max(1, Math.min(5, Number(params.get('n')) || 1));
     const spins = Array.from({ length: n }, (_, i) => {
-      const a = params.has('a') ? Number(params.get('a')) : Math.floor(Math.random() * 5);
-      const b = params.has('b') ? Number(params.get('b')) : Math.floor(Math.random() * 5);
-      const match = R.left[a][1] === R.right[b][1] ? R.left[a][1] : null;
-      return { a, b, match, value: match ? R.value[match] : 0, startIn: i * R.showMs };
+      const kind = R.kinds.includes(params.get('kind')) ? params.get('kind') : R.kinds[Math.floor(Math.random() * R.kinds.length)];
+      const b = params.has('b') ? Math.min(R[kind].length - 1, Math.max(0, Number(params.get('b')) || 0)) : Math.floor(Math.random() * R[kind].length);
+      return { kind, b, value: R[kind][b], startIn: i * R.showMs };
     });
     const rosa = cfg?.gifts.find((g) => g.effect === 'reel');
     onEvent({ type: 'gift', mapped: true, active: true, effect: 'reel', team: 'neutral', nickname: 'プレビュー', label: rosa?.label || 'ローザ',
