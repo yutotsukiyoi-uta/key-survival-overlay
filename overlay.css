@@ -162,7 +162,7 @@ body.offline #col, body.offline #notice { visibility: hidden; }
 #banner.lose .b1, #banner.pviewers .b1 { color: var(--viewers); }
 #banner.first .b1, #banner.dice .b1 { color: var(--gold); }
 #banner.milestone .b1 { color: #ffd0e0; }
-/* ---- チャレンジ（2つのリール。画面の真ん中に大きく）。--c が1マスの大きさ ---- */
+/* ---- チャレンジ（2段階のルーレット。画面の真ん中に大きく）。--c が1マスの大きさ ---- */
 #reel {
   --c: calc(var(--u) * 30);
   position: absolute; inset: 0; z-index: 5;
@@ -187,17 +187,24 @@ body.offline #col, body.offline #notice { visibility: hidden; }
 #reel .sym.r { background: #E24B4A; }
 #reel .sym.b { background: #378ADD; }
 #reel .sym.g { background: #639922; }
-/* 色がそろったら枠が光る */
-#reel.matched .win { animation: winflash .5s 3 alternate; }
-#reel.m-r .win { border-color: #F09595; }
-#reel.m-b .win { border-color: #85B7EB; }
-#reel.m-g .win { border-color: #C0DD97; }
+#reel .sym.k-key { background: #7F5BD6; }
+#reel .sym.k-tempo { background: #D9822B; }
+#reel .sym.wait { background: #444441; color: #8a8a84; }
+/* 文字数が多いほど小さくして、1マスに収める */
+#reel .sym.len2 { font-size: calc(var(--c) * .5); }
+#reel .sym.k-key { font-size: calc(var(--c) * .4); }
+#reel .sym.len3 { font-size: calc(var(--c) * .3); }
+#reel .sym.len4 { font-size: calc(var(--c) * .29); }
+/* 決まった枠が光る */
+#reel .win.hit { animation: winflash .4s 3 alternate; border-color: var(--gold); }
 @keyframes winflash { to { box-shadow: 0 0 calc(var(--u) * 4) #fff; } }
 #reel .dres { min-height: calc(var(--u) * 9); font-size: calc(var(--u) * 7.5); line-height: 1.15; text-align: center; color: #fff;
   text-shadow: 0 0 calc(var(--u) * 1.5) rgba(0,0,0,.9), 0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0,0,0,.8); white-space: nowrap; }
 #reel .dres .up { color: #ff8a9e; }
 #reel .dres .down { color: #7cc2ff; }
 #reel .dres .miss { color: #e5e4dd; font-size: .75em; }
+#reel .dres .kind { color: var(--gold); }
+#reel .dres .limit { font-size: .4em; color: #e5e4dd; }
 #reel .dres.pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
 /* チャレンジが出ている間は、下の告知を一時的に消す（結果の文字と重なるため） */
 #notice { transition: opacity .3s; }
